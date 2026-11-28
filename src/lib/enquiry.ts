@@ -17,7 +17,7 @@ export function validateEnquiry(values: EnquiryValues): EnquiryErrors {
 }
 
 export async function sendEnquiry(values: EnquiryValues, signal: AbortSignal) {
-  if (!company.enquiryEndpoint) throw new Error('Online enquiries are not connected yet. Your message has not been sent. Please use the contact details shown here once they are available.')
+  if (!company.enquiryEndpoint) throw new Error('Your message has not been sent. Online enquiries are not connected yet.')
   const response = await fetch(company.enquiryEndpoint, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },

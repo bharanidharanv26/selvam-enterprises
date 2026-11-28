@@ -47,12 +47,12 @@ export function Contact({ selectedService, onServiceChange }: { selectedService:
     try {
       await sendEnquiry(currentValues, controller.signal)
       setStatus('success')
-      setFeedback('Your enquiry has been received. Thank you for contacting Selvam Enterprises.')
+      setFeedback('Your enquiry has been received. Thank you.')
       setValues({ name: '', phone: '', email: '', service: '', message: '', website: '' })
       onServiceChange('')
     } catch (error) {
       setStatus('error')
-      setFeedback(error instanceof Error && error.name === 'AbortError' ? 'The request timed out. Delivery could not be confirmed. Please try again or contact us directly.' : error instanceof Error ? error.message : 'Something went wrong. Please try again.')
+      setFeedback(error instanceof Error && error.name === 'AbortError' ? 'The request timed out. Delivery could not be confirmed. Please try again or contact us directly.' : error instanceof TypeError ? 'We could not reach the enquiry service. Please check your connection and try again. Your details have been kept.' : error instanceof Error ? error.message : 'Something went wrong. Please try again.')
     } finally {
       window.clearTimeout(timeout)
       request.current = null
@@ -67,25 +67,24 @@ export function Contact({ selectedService, onServiceChange }: { selectedService:
     <section id="contact" className="section contact-section">
       <div className="container contact-grid">
         <div className="contact-copy">
-          <SectionHeading eyebrow="LET’S TALK COMFORT">Let’s Take Care<br />of Your AC Needs.</SectionHeading>
-          <p data-reveal>Get in touch with Selvam Enterprises for air conditioning installation, service, maintenance and repair enquiries.</p>
+          <SectionHeading eyebrow="CONTACT">Let’s talk comfort.</SectionHeading>
+          <p data-reveal>Tell us what your AC needs.</p>
           <dl className="contact-details">
-            <div><Phone size={20} strokeWidth={1.4} /><div><dt>GIVE US A CALL</dt><dd>{company.phone ? <a href={`tel:${company.phone.replace(/[^+\d]/g, '')}`}>{contactDisplay.phone}</a> : contactDisplay.phone}</dd></div></div>
-            <div><Mail size={20} strokeWidth={1.4} /><div><dt>WRITE TO US</dt><dd>{company.email ? <a href={`mailto:${company.email}`}>{contactDisplay.email}</a> : contactDisplay.email}</dd></div></div>
-            <div><MapPin size={21} strokeWidth={1.4} /><div><dt>FIND US IN CHENNAI</dt><dd>{contactDisplay.address}<span>{company.location}</span></dd></div></div>
+            <div><dt><Phone size={19} strokeWidth={1.4} />Phone</dt><dd>{company.phone ? <a href={`tel:${company.phone.replace(/[^+\d]/g, '')}`}>{contactDisplay.phone}</a> : contactDisplay.phone}</dd></div>
+            <div><dt><Mail size={19} strokeWidth={1.4} />Email</dt><dd>{company.email ? <a href={`mailto:${company.email}`}>{contactDisplay.email}</a> : contactDisplay.email}</dd></div>
+            <div><dt><MapPin size={20} strokeWidth={1.4} />Address</dt><dd>{contactDisplay.address}<span>{company.location}</span></dd></div>
           </dl>
           {company.phone && company.whatsappNumber && <Button asChild variant="outline"><a href={`https://wa.me/${company.whatsappNumber.replace(/\D/g, '')}`} target="_blank" rel="noopener noreferrer"><MessageCircle size={17} />Contact on WhatsApp</a></Button>}
-          <div className="contact-signoff"><span className="status-dot" />SELVAM ENTERPRISES<span className="signoff-line" /></div>
+          <a className="text-link internship-link" href="#enquiry-form" onClick={() => onServiceChange('Internship enquiry')}>Internship enquiries <ArrowUpRight size={15} /></a>
         </div>
-        <form ref={form} onSubmit={submit} noValidate className="enquiry-form" aria-label="Service enquiry form" aria-busy={status === 'sending'}>
-          <div className="form-heading"><h3>How can we help?</h3><span>ENQUIRY / 01</span></div>
-          <p className="form-intro">Tell us a little about your requirement. All fields are required.</p>
-          {!company.enquiryEndpoint && <p className="form-setup-notice"><AlertCircle size={15} /><span>Online enquiries will be available once our contact service is connected.</span></p>}
+        <form ref={form} id="enquiry-form" onSubmit={submit} noValidate className="enquiry-form" aria-label="Service enquiry form" aria-busy={status === 'sending'}>
+          <div className="form-heading"><h3>Send an enquiry</h3><span>All fields required</span></div>
+          {!company.enquiryEndpoint && <p className="form-setup-notice"><AlertCircle size={14} /><span>Online enquiries are not connected yet.</span></p>}
           <fieldset disabled={status === 'sending'}>
             <legend className="sr-only">Your contact details and service requirement</legend>
             <div className="form-row"><div className="form-field"><label htmlFor="enquiry-name">Full Name</label><input {...inputProps('name')} type="text" autoComplete="name" placeholder="Your full name" value={values.name} onChange={(e) => change('name', e.target.value)} maxLength={100} required />{error('name')}</div><div className="form-field"><label htmlFor="enquiry-phone">Phone Number</label><input {...inputProps('phone')} type="tel" autoComplete="tel" placeholder="Your phone number" value={values.phone} onChange={(e) => change('phone', e.target.value)} maxLength={25} required />{error('phone')}</div></div>
             <div className="form-row"><div className="form-field"><label htmlFor="enquiry-email">Email Address</label><input {...inputProps('email')} type="email" autoComplete="email" placeholder="you@example.com" value={values.email} onChange={(e) => change('email', e.target.value)} maxLength={254} required />{error('email')}</div><div className="form-field"><label htmlFor="enquiry-service">Service Required</label><select {...inputProps('service')} value={selectedService} onChange={(e) => change('service', e.target.value)} required><option value="" disabled>Select a service</option>{serviceNames.map((service) => <option key={service} value={service}>{service}</option>)}</select>{error('service')}</div></div>
-            <div className="form-field"><label htmlFor="enquiry-message">Message</label><textarea {...inputProps('message')} placeholder="Tell us about your AC, the issue, or what you have in mind…" rows={4} value={values.message} onChange={(e) => change('message', e.target.value)} maxLength={3000} required />{error('message')}</div>
+            <div className="form-field"><label htmlFor="enquiry-message">Message</label><textarea {...inputProps('message')} placeholder="How can we help?" rows={3} value={values.message} onChange={(e) => change('message', e.target.value)} maxLength={3000} required />{error('message')}</div>
             <div className="form-honeypot" aria-hidden="true"><label htmlFor="enquiry-website">Leave this field empty</label><input id="enquiry-website" name="website" tabIndex={-1} autoComplete="off" value={values.website} onChange={(e) => change('website', e.target.value)} /></div>
             <Button type="submit" className="submit-button" disabled={status === 'sending'}>{status === 'sending' ? <><LoaderCircle className="loading-spinner" size={17} />Submitting Enquiry</> : <>Submit Enquiry <ArrowUpRight size={18} /></>}</Button>
           </fieldset>

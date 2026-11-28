@@ -1,0 +1,60 @@
+import assert from 'node:assert/strict'
+import { chromium } from '@playwright/test'
+import { preview } from 'vite'
+
+const server = await preview({ preview: { host: '127.0.0.1', port: 4173, strictPort: true } })
+const browser = await chromium.launch({ args: ['--enable-webgl', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] })
+const errors = []
+
+try {
+  const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, reducedMotion: 'reduce' })
+  const requests = []
+  page.on('request', (request) => requests.push(request.url()))
+  page.on('pageerror', (error) => errors.push(error.message))
+  await page.goto('http://127.0.0.1:4173', { waitUntil: 'networkidle' })
+  assert.equal(requests.some((url) => /\/assets\/(three-|ACScene)/.test(url)), false, 'Reduced-motion visitors should not download 3D code')
+  assert.equal(await page.locator('h1').count(), 1)
+  assert.equal(await page.locator('canvas').count(), 0)
+  const image = await page.request.get('http://127.0.0.1:4173/images/social-cover.png')
+  assert.equal(image.status(), 200)
+  assert.match(image.headers()['content-type'], /image\/png/)
+  for (const logo of ['selvam-logo.webp', 'carrier-logo.webp', 'lg-logo.webp']) {
+    const response = await page.request.get(`http://127.0.0.1:4173/logo/${logo}`)
+    assert.equal(response.status(), 200, `${logo} should be served`)
+    assert.match(response.headers()['content-type'], /image\/webp/)
+  }
+  console.log('PASS: production entry, SEO image, supplied logos and truly deferred 3D bundles.')
+
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.reload()
+  await page.locator('.hero .ac-canvas.is-ready canvas').waitFor({ state: 'visible', timeout: 30000 })
+  await page.screenshot({ path: 'test-results/production-hero.png' })
+  await page.locator('#engineering').scrollIntoViewIfNeeded()
+  await page.locator('#engineering .ac-canvas.is-ready canvas').waitFor({ state: 'visible', timeout: 30000 })
+  await page.getByRole('button', { name: 'View stage 4: Every component' }).click()
+  await page.waitForFunction(() => document.querySelector('[aria-current="step"]')?.getAttribute('aria-label') === 'View stage 4: Every component')
+  await page.waitForTimeout(500)
+  await page.screenshot({ path: 'test-results/production-engineering.png' })
+  assert.equal(await page.locator('.ac-labels.is-visible').count(), 1)
+  await page.getByRole('button', { name: 'View stage 5: Back together' }).click()
+  await page.waitForFunction(() => document.querySelector('[aria-current="step"]')?.getAttribute('aria-label') === 'View stage 5: Back together')
+  console.log('PASS: production WebGL scene, exploded labels and scroll-controlled reassembly.')
+
+  const narrow = await browser.newPage({ viewport: { width: 320, height: 800 }, reducedMotion: 'reduce' })
+  narrow.on('pageerror', (error) => errors.push(error.message))
+  await narrow.goto('http://127.0.0.1:4173/#contact', { waitUntil: 'networkidle' })
+  await narrow.waitForFunction(() => {
+    const top = document.getElementById('contact')?.getBoundingClientRect().top
+    return top !== undefined && top >= 0 && top < 200
+  })
+  assert.equal(await narrow.locator('.hero').count(), 1)
+  assert.equal(await narrow.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true)
+  const anchorTop = await narrow.locator('#contact').evaluate((section) => section.getBoundingClientRect().top)
+  assert.ok(anchorTop >= 0 && anchorTop < 200, `The contact deep link should land below the header, got ${anchorTop}px`)
+  await narrow.screenshot({ path: 'test-results/production-contact-320.png' })
+  assert.deepEqual(errors, [])
+  console.log('PASS: narrow-screen layout and no production runtime errors.')
+} finally {
+  await browser.close()
+  await new Promise((resolve, reject) => server.httpServer.close((error) => error ? reject(error) : resolve()))
+}
