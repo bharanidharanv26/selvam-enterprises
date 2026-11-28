@@ -18,15 +18,13 @@ export function Navbar() {
     window.addEventListener('scroll', update, { passive: true })
     const observer = new IntersectionObserver((entries) => {
       entries.forEach((entry) => {
-        if (entry.isIntersecting) setActive(entry.target.id === 'engineering' ? '#services' : `#${entry.target.id}`)
+        if (entry.isIntersecting) setActive(`#${entry.target.id}`)
       })
     }, { rootMargin: '-15% 0px -60% 0px', threshold: 0 })
     navigation.forEach(({ href }) => {
       const element = document.querySelector(href)
       if (element) observer.observe(element)
     })
-    const engineering = document.getElementById('engineering')
-    if (engineering) observer.observe(engineering)
     return () => { window.removeEventListener('scroll', update); observer.disconnect() }
   }, [])
 

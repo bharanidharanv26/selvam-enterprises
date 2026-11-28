@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 
-export function useInView<T extends HTMLElement>(rootMargin = '240px') {
+export function useInView<T extends HTMLElement>(rootMargin = '240px', once = true) {
   const ref = useRef<T>(null)
   const [visible, setVisible] = useState(false)
   useEffect(() => {
@@ -8,11 +8,13 @@ export function useInView<T extends HTMLElement>(rootMargin = '240px') {
     const observer = new IntersectionObserver(([entry]) => {
       if (entry.isIntersecting) {
         setVisible(true)
-        observer.disconnect()
+        if (once) observer.disconnect()
+      } else if (!once) {
+        setVisible(false)
       }
     }, { rootMargin })
     observer.observe(ref.current)
     return () => observer.disconnect()
-  }, [rootMargin])
+  }, [rootMargin, once])
   return { ref, visible }
 }

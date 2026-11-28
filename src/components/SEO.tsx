@@ -1,4 +1,4 @@
-import { company } from '../config/company'
+import { company, serviceNames } from '../config/company'
 
 export function SEO() {
   const data = {
@@ -11,7 +11,7 @@ export function SEO() {
     ...(company.phone ? { telephone: company.phone } : {}),
     ...(company.email ? { email: company.email } : {}),
     ...(company.website ? { url: company.website } : {}),
-    hasOfferCatalog: { '@type': 'OfferCatalog', name: 'Air conditioning services', itemListElement: ['Air Conditioner Installation', 'AC General Service and Maintenance', 'AC Repair and Troubleshooting', 'Gas Charging and Leakage Detection', 'Indoor and Outdoor Unit Repair', 'AC Spare Parts Replacement'].map((name) => ({ '@type': 'Offer', itemOffered: { '@type': 'Service', name } })) },
+    hasOfferCatalog: { '@type': 'OfferCatalog', name: 'Air conditioning services', itemListElement: serviceNames.map((name) => ({ '@type': 'Offer', itemOffered: { '@type': 'Service', name } })) },
   }
   return <>{company.website && <link rel="canonical" href={company.website} />}<script type="application/ld+json">{JSON.stringify(data).replace(/</g, '\\u003c')}</script></>
 }

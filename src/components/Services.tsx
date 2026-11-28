@@ -3,12 +3,12 @@ import { SectionHeading } from './SectionHeading'
 import type { ServiceName } from '../config/company'
 
 const services = [
-  { name: 'AC Installation', title: 'Installation', description: 'A proper start for your AC system.', icon: AirVent },
-  { name: 'AC General Service', title: 'Service & maintenance', description: 'Routine cleaning and essential upkeep.', icon: Fan },
-  { name: 'AC Repair', title: 'Repairs', description: 'Fault diagnosis and technical repairs.', icon: Wrench },
-  { name: 'Gas Charging & Leakage Detection', title: 'Gas & leak checks', description: 'Leak detection and refrigerant charging.', icon: Droplets },
-  { name: 'Indoor & Outdoor Unit Repair', title: 'Indoor & outdoor units', description: 'Care for both sides of your system.', icon: Settings2 },
-  { name: 'Spare Parts Replacement', title: 'Spare parts', description: 'Replacement of worn or faulty components.', icon: CircuitBoard },
+  { name: 'Air Conditioner Installation', title: 'Air conditioner installation', description: 'Installation and setup with basic operational checks.', icon: AirVent },
+  { name: 'AC General Service and Maintenance', title: 'General service & maintenance', description: 'Routine cleaning, inspection and maintenance.', icon: Fan },
+  { name: 'AC Repair and Troubleshooting', title: 'Repair & troubleshooting', description: 'Fault identification and repair support.', icon: Wrench },
+  { name: 'Gas Charging and Leakage Detection', title: 'Gas charging & leak detection', description: 'Leak inspection and refrigerant charging.', icon: Droplets },
+  { name: 'Indoor and Outdoor Unit Repair', title: 'Indoor & outdoor unit repair', description: 'Inspection and repair for both units.', icon: Settings2 },
+  { name: 'AC Spare Parts Replacement', title: 'Spare parts replacement', description: 'Replacement of required components.', icon: CircuitBoard },
 ] satisfies { name: ServiceName; title: string; description: string; icon: typeof AirVent }[]
 
 export function Services({ onSelect }: { onSelect: (service: ServiceName) => void }) {
@@ -16,8 +16,8 @@ export function Services({ onSelect }: { onSelect: (service: ServiceName) => voi
     <section id="services" className="section services-section">
       <div className="container">
         <div className="section-header-row">
-          <SectionHeading eyebrow="OUR SERVICES">Your AC. Covered.</SectionHeading>
-          <p className="section-aside" data-reveal>From the first installation to everyday care.</p>
+          <SectionHeading eyebrow="OUR SERVICES">Complete air conditioning solutions.</SectionHeading>
+          <p className="section-aside" data-reveal>Installation, service, maintenance and repair.</p>
         </div>
         <div className="services-grid">
           {services.map(({ name, title, description, icon: Icon }) => (

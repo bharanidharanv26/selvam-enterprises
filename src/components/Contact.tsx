@@ -1,26 +1,26 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { AlertCircle, ArrowUpRight, CheckCircle2, LoaderCircle, Mail, MapPin, MessageCircle, Phone } from 'lucide-react'
+import { useRef, useState, type FormEvent } from 'react'
+import { AlertCircle, ArrowUpRight, CheckCircle2, Mail, MapPin, MessageCircle, Phone } from 'lucide-react'
 import { company, contactDisplay, serviceNames } from '../config/company'
-import { sendEnquiry, validateEnquiry, type EnquiryErrors, type EnquiryValues } from '../lib/enquiry'
+import { buildWhatsAppUrl, validateEnquiry, type EnquiryErrors, type EnquiryValues } from '../lib/enquiry'
 import { Button } from './ui/button'
 import { SectionHeading } from './SectionHeading'
 
 export function Contact({ selectedService, onServiceChange }: { selectedService: string; onServiceChange: (value: string) => void }) {
   const [values, setValues] = useState<EnquiryValues>({ name: '', phone: '', email: '', service: '', message: '', website: '' })
   const [errors, setErrors] = useState<EnquiryErrors>({})
-  const [status, setStatus] = useState<'idle' | 'sending' | 'success' | 'error'>('idle')
+  const [status, setStatus] = useState<'idle' | 'success' | 'error'>('idle')
   const [feedback, setFeedback] = useState('')
-  const request = useRef<AbortController | null>(null)
+  const [whatsappUrl, setWhatsappUrl] = useState('')
   const form = useRef<HTMLFormElement>(null)
   const statusRef = useRef<HTMLDivElement>(null)
-  useEffect(() => () => request.current?.abort(), [])
   const currentValues = { ...values, service: selectedService }
+  const whatsappNumber = company.whatsappNumber.replace(/\D/g, '')
 
   function change(field: keyof EnquiryValues, value: string) {
     if (field === 'service') onServiceChange(value)
     else setValues((previous) => ({ ...previous, [field]: value }))
     if (errors[field]) setErrors((previous) => ({ ...previous, [field]: undefined }))
-    if (status === 'success' || status === 'error') { setStatus('idle'); setFeedback('') }
+    if (status !== 'idle') { setStatus('idle'); setFeedback(''); setWhatsappUrl('') }
   }
 
   function validateField(field: keyof EnquiryValues) {
@@ -28,36 +28,29 @@ export function Contact({ selectedService, onServiceChange }: { selectedService:
     setErrors((previous) => ({ ...previous, [field]: error }))
   }
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
+  function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (request.current || status === 'sending') return
     const nextErrors = validateEnquiry(currentValues)
     setErrors(nextErrors)
     if (Object.keys(nextErrors).length) {
       setStatus('idle')
+      setFeedback('')
+      setWhatsappUrl('')
       const first = Object.keys(nextErrors)[0]
       form.current?.querySelector<HTMLElement>(`[name="${first}"]`)?.focus()
       return
     }
-    setStatus('sending')
-    setFeedback('')
-    const controller = new AbortController()
-    request.current = controller
-    const timeout = window.setTimeout(() => controller.abort(), 15000)
-    try {
-      await sendEnquiry(currentValues, controller.signal)
-      setStatus('success')
-      setFeedback('Your enquiry has been received. Thank you.')
-      setValues({ name: '', phone: '', email: '', service: '', message: '', website: '' })
-      onServiceChange('')
-    } catch (error) {
+    if (!whatsappNumber) {
       setStatus('error')
-      setFeedback(error instanceof Error && error.name === 'AbortError' ? 'The request timed out. Delivery could not be confirmed. Please try again or contact us directly.' : error instanceof TypeError ? 'We could not reach the enquiry service. Please check your connection and try again. Your details have been kept.' : error instanceof Error ? error.message : 'Something went wrong. Please try again.')
-    } finally {
-      window.clearTimeout(timeout)
-      request.current = null
-      window.setTimeout(() => statusRef.current?.focus(), 0)
+      setFeedback('WhatsApp is not configured. Please call or email us instead.')
+      return
     }
+    const url = buildWhatsAppUrl(currentValues)
+    setWhatsappUrl(url)
+    setStatus('success')
+    setFeedback('WhatsApp has opened with your enquiry. Send the message there to reach us.')
+    window.open(url, '_blank', 'noopener,noreferrer')
+    window.setTimeout(() => statusRef.current?.focus(), 0)
   }
 
   const inputProps = (field: keyof EnquiryValues) => ({ name: field, id: `enquiry-${field}`, 'aria-invalid': !!errors[field], 'aria-describedby': errors[field] ? `error-${field}` : undefined, onBlur: () => validateField(field) })
@@ -68,27 +61,28 @@ export function Contact({ selectedService, onServiceChange }: { selectedService:
       <div className="container contact-grid">
         <div className="contact-copy">
           <SectionHeading eyebrow="CONTACT">Let’s talk comfort.</SectionHeading>
-          <p data-reveal>Tell us what your AC needs.</p>
+          <p data-reveal>Contact {company.contactPerson} for installation, service, maintenance and repair enquiries.</p>
           <dl className="contact-details">
             <div><dt><Phone size={19} strokeWidth={1.4} />Phone</dt><dd>{company.phone ? <a href={`tel:${company.phone.replace(/[^+\d]/g, '')}`}>{contactDisplay.phone}</a> : contactDisplay.phone}</dd></div>
             <div><dt><Mail size={19} strokeWidth={1.4} />Email</dt><dd>{company.email ? <a href={`mailto:${company.email}`}>{contactDisplay.email}</a> : contactDisplay.email}</dd></div>
             <div><dt><MapPin size={20} strokeWidth={1.4} />Address</dt><dd>{contactDisplay.address}<span>{company.location}</span></dd></div>
           </dl>
-          {company.phone && company.whatsappNumber && <Button asChild variant="outline"><a href={`https://wa.me/${company.whatsappNumber.replace(/\D/g, '')}`} target="_blank" rel="noopener noreferrer"><MessageCircle size={17} />Contact on WhatsApp</a></Button>}
-          <a className="text-link internship-link" href="#enquiry-form" onClick={() => onServiceChange('Internship enquiry')}>Internship enquiries <ArrowUpRight size={15} /></a>
+          {company.phone && whatsappNumber && <Button asChild variant="outline"><a href={`https://wa.me/${whatsappNumber}`} target="_blank" rel="noopener noreferrer"><MessageCircle size={17} />Contact on WhatsApp</a></Button>}
         </div>
-        <form ref={form} id="enquiry-form" onSubmit={submit} noValidate className="enquiry-form" aria-label="Service enquiry form" aria-busy={status === 'sending'}>
+        <form ref={form} id="enquiry-form" onSubmit={submit} noValidate className="enquiry-form" aria-label="Service enquiry form">
           <div className="form-heading"><h3>Send an enquiry</h3><span>All fields required</span></div>
-          {!company.enquiryEndpoint && <p className="form-setup-notice"><AlertCircle size={14} /><span>Online enquiries are not connected yet.</span></p>}
-          <fieldset disabled={status === 'sending'}>
+          {whatsappNumber ? <p className="form-setup-notice"><MessageCircle size={14} /><span>Your enquiry opens in WhatsApp, ready to send to {company.contactPerson}.</span></p> : <p className="form-setup-notice"><AlertCircle size={14} /><span>Online enquiries are not connected yet.</span></p>}
+          <fieldset>
             <legend className="sr-only">Your contact details and service requirement</legend>
             <div className="form-row"><div className="form-field"><label htmlFor="enquiry-name">Full Name</label><input {...inputProps('name')} type="text" autoComplete="name" placeholder="Your full name" value={values.name} onChange={(e) => change('name', e.target.value)} maxLength={100} required />{error('name')}</div><div className="form-field"><label htmlFor="enquiry-phone">Phone Number</label><input {...inputProps('phone')} type="tel" autoComplete="tel" placeholder="Your phone number" value={values.phone} onChange={(e) => change('phone', e.target.value)} maxLength={25} required />{error('phone')}</div></div>
             <div className="form-row"><div className="form-field"><label htmlFor="enquiry-email">Email Address</label><input {...inputProps('email')} type="email" autoComplete="email" placeholder="you@example.com" value={values.email} onChange={(e) => change('email', e.target.value)} maxLength={254} required />{error('email')}</div><div className="form-field"><label htmlFor="enquiry-service">Service Required</label><select {...inputProps('service')} value={selectedService} onChange={(e) => change('service', e.target.value)} required><option value="" disabled>Select a service</option>{serviceNames.map((service) => <option key={service} value={service}>{service}</option>)}</select>{error('service')}</div></div>
             <div className="form-field"><label htmlFor="enquiry-message">Message</label><textarea {...inputProps('message')} placeholder="How can we help?" rows={3} value={values.message} onChange={(e) => change('message', e.target.value)} maxLength={3000} required />{error('message')}</div>
             <div className="form-honeypot" aria-hidden="true"><label htmlFor="enquiry-website">Leave this field empty</label><input id="enquiry-website" name="website" tabIndex={-1} autoComplete="off" value={values.website} onChange={(e) => change('website', e.target.value)} /></div>
-            <Button type="submit" className="submit-button" disabled={status === 'sending'}>{status === 'sending' ? <><LoaderCircle className="loading-spinner" size={17} />Submitting Enquiry</> : <>Submit Enquiry <ArrowUpRight size={18} /></>}</Button>
+            <Button type="submit" className="submit-button">Send on WhatsApp <MessageCircle size={18} /></Button>
           </fieldset>
-          <div ref={statusRef} className={`form-feedback ${status === 'error' || status === 'success' ? `is-${status}` : ''}`} tabIndex={-1} role="status" aria-live="polite" aria-atomic="true">{feedback && <>{status === 'success' ? <CheckCircle2 size={20} /> : <AlertCircle size={20} />}<p>{feedback}</p></>}</div>
+          <div ref={statusRef} className={`form-feedback ${status === 'idle' ? '' : `is-${status}`}`} tabIndex={-1} role="status" aria-live="polite" aria-atomic="true">
+            {feedback && <>{status === 'success' ? <CheckCircle2 size={20} /> : <AlertCircle size={20} />}<div><p>{feedback}</p>{whatsappUrl && <a className="form-feedback-link" href={whatsappUrl} target="_blank" rel="noopener noreferrer">Open WhatsApp <ArrowUpRight size={14} /></a>}</div></>}
+          </div>
           <p className="form-privacy">Your details are used to respond to your enquiry.</p>
         </form>
       </div>

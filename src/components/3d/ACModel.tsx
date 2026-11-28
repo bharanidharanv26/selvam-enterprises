@@ -2,7 +2,7 @@ import { memo, useLayoutEffect, useMemo, useRef, type RefObject } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { RoundedBox } from '@react-three/drei'
 import * as THREE from 'three'
-import { acParts, getPartSeparation, type PartId, type ProgressRef } from './ac-parts'
+import { acParts, getPartSeparation, type PartId } from './ac-parts'
 
 export type PartGroups = Partial<Record<PartId, THREE.Group | null>>
 type Vec3 = [number, number, number]
@@ -105,16 +105,40 @@ function Frame() {
 
 const contents: Record<PartId, React.ReactNode> = { cover: <Panel />, filters: <><Filter x={-1.28} /><Filter x={1.28} /></>, coil: <Coil />, blower: <Blower />, motor: <Motor />, tray: <Tray />, board: <ControlBoard />, louvers: <Louvers />, frame: <Frame /> }
 
-export function ACModel({ progress, parts }: { progress: ProgressRef; parts: RefObject<PartGroups> }) {
-  useFrame(() => {
-    for (const part of acParts) {
+function applyTransform(group: THREE.Group, part: (typeof acParts)[number], amount: number) {
+  group.position.set(THREE.MathUtils.lerp(part.base[0], part.exploded[0], amount), THREE.MathUtils.lerp(part.base[1], part.exploded[1], amount), THREE.MathUtils.lerp(part.base[2], part.exploded[2], amount))
+  group.rotation.x = part.id === 'cover' ? -.13 * amount : part.id === 'filters' ? -.12 * amount : 0
+  group.rotation.y = part.id === 'board' ? -.25 * amount : 0
+}
+
+export function ACModel({ parts, mode = 'hero', progressRef, onIntroEnd }: { parts: RefObject<PartGroups>; mode?: 'hero' | 'scroll'; progressRef?: RefObject<number>; onIntroEnd?: () => void }) {
+  const invalidate = useThree((state) => state.invalidate)
+  const started = useRef<number | null>(null)
+  const ended = useRef(false)
+
+  useFrame((state) => {
+    if (mode === 'scroll') {
+      const progress = progressRef?.current ?? 0
+      for (const part of acParts) {
+        const group = parts.current[part.id]
+        if (group) applyTransform(group, part, getPartSeparation(part.id, progress))
+      }
+      return
+    }
+    if (started.current === null) started.current = state.clock.elapsedTime
+    const elapsed = state.clock.elapsedTime - started.current
+    let animating = false
+    for (const [index, part] of acParts.entries()) {
       const group = parts.current[part.id]
       if (!group) continue
-      const amount = getPartSeparation(part.id, progress.current)
-      group.position.set(THREE.MathUtils.lerp(part.base[0], part.exploded[0], amount), THREE.MathUtils.lerp(part.base[1], part.exploded[1], amount), THREE.MathUtils.lerp(part.base[2], part.exploded[2], amount))
-      group.rotation.x = part.id === 'cover' ? -.13 * amount : part.id === 'filters' ? -.12 * amount : 0
-      group.rotation.y = part.id === 'board' ? -.25 * amount : 0
+      // Each assembly settles into place in sequence, so the hero opens on motion.
+      const t = Math.min(1, Math.max(0, (elapsed - index * .055) / 1.35))
+      const eased = 1 - Math.pow(1 - t, 3)
+      if (t < 1) animating = true
+      applyTransform(group, part, (1 - eased) * .85)
     }
+    if (animating) invalidate()
+    else if (!ended.current) { ended.current = true; onIntroEnd?.() }
   }, -2)
   return <group name="split-ac-modular-assembly">{acParts.map((part) => <group key={part.id} name={part.id} ref={(node) => { parts.current[part.id] = node }} position={[...part.base]}>{contents[part.id]}</group>)}</group>
 }

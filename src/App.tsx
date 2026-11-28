@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { Navbar } from './components/Navbar'
 import { Hero } from './components/Hero'
+import { ACScroll } from './components/ACScroll'
 import { About } from './components/About'
 import { Services } from './components/Services'
-import { ACExperience } from './components/3d/ACExperience'
 import { Contact } from './components/Contact'
 import { Footer } from './components/Footer'
 import { SEO } from './components/SEO'
@@ -21,8 +21,8 @@ export default function App() {
       <Navbar />
       <main id="main-content" tabIndex={-1}>
         <Hero />
+        <ACScroll />
         <Services onSelect={setService} />
-        <ACExperience />
         <About />
         <Contact selectedService={service} onServiceChange={setService} />
       </main>
