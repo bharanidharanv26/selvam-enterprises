@@ -21,7 +21,7 @@ export function Hero() {
           <div className="container hero-main">
             <div className="hero-copy">
               <div className="eyebrow"><span className="eyebrow-line" />AC SPECIALISTS · CHENNAI</div>
-              <h1 id="hero-title">Comfort in<br /><span>every detail.</span></h1>
+              <h1 id="hero-title">Selvam<br /><span>Enterprises</span></h1>
               <p className="hero-description">Installation, maintenance and repair.<br />Complete air conditioning care for your home and business.</p>
               <div className="hero-actions">
                 <Button asChild><a href="#contact">Book a service <ArrowUpRight size={17} /></a></Button>
@@ -30,7 +30,6 @@ export function Hero() {
               <p className="hero-assurance"><ShieldCheck size={17} /><span>Authorised Carrier<br /><strong>Air Conditioner Service Centre</strong></span></p>
             </div>
             <div className="hero-product">
-              <div className="product-heading"><span>INSIDE YOUR COMFORT</span><span className="product-type">SPLIT AC / INDOOR UNIT</span></div>
               <div className="product-stage">
                 <ACVisual progress={progress} onUnavailable={showFallback} />
               </div>

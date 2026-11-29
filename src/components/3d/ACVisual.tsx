@@ -30,11 +30,11 @@ export function ACVisual({ progress, onUnavailable }: { progress: ScrollProgress
   const [supported, setSupported] = useState<boolean | null>(null)
   const [ready, setReady] = useState(false)
   useEffect(() => {
-    if (!visible || reducedMotion) return
+    if (reducedMotion) return
     const available = supportsWebGL()
     setSupported(available)
     if (!available) onUnavailable()
-  }, [visible, reducedMotion, onUnavailable])
+  }, [reducedMotion, onUnavailable])
   useEffect(() => {
     if (!visible) setReady(false)
   }, [visible])

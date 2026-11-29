@@ -22,7 +22,7 @@ Deploy the generated `dist/` directory to a static host. Section URLs use real a
 
 ## Configure the business
 
-Edit **`src/config/company.ts`**. It is the source of truth for the company name, contact details, Carrier association, service names, logo, website URL, map and WhatsApp settings. The current values come from the supplied company profile: phone `+91 80159 95267`, email `selvamenterprises85@gmail.com`, address `No 13, M.R.K Nagar, Kolapakkam, Chennai - 600128`, contact person `Selvakumar`.
+Edit **`src/config/company.ts`**. It is the source of truth for the company name, contact details, Carrier association, service names, logo, website URL, map and WhatsApp settings. The current contact details are phone and WhatsApp `+91 90948 50367`, email `selvamenterprises85@gmail.com`, address `No 13, M.R.K Nagar, Kolapakkam, Chennai - 600128`, contact person `Selvakumar`.
 
 | Setting | Behaviour |
 | --- | --- |
@@ -48,7 +48,7 @@ Carrier is presented with the verified authorised-service-centre association. LG
 
 ## WhatsApp enquiries
 
-The form has no backend. Valid input opens a WhatsApp chat for `company.whatsappNumber` with the name, phone, email, service and message already filled in. The visitor reviews and sends the message in WhatsApp. The form keeps the entered values and also shows an **Open WhatsApp** link in case the browser blocks the new tab. Nothing is claimed as delivered until the visitor sends it in WhatsApp.
+The form has no backend. Name, phone and service are required; email and message are optional. A supplied email must be valid, and messages can contain up to 3,000 characters. Valid input opens a WhatsApp chat for `company.whatsappNumber` with the enquiry details already filled in; empty optional fields are omitted. The visitor reviews and sends the message in WhatsApp. The form keeps the entered values and also shows an **Open WhatsApp** link in case the browser blocks the new tab. Nothing is claimed as delivered until the visitor sends it in WhatsApp.
 
 The message is built in `src/lib/enquiry.ts`. Service values come from `serviceNames` in the company configuration.
 

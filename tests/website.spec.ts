@@ -3,9 +3,9 @@ import { expect, test, type Page } from '@playwright/test'
 async function fillEnquiry(page: Page) {
   await page.getByLabel('Full Name', { exact: true }).fill('Test Enquirer')
   await page.getByLabel('Phone Number', { exact: true }).fill('+91 90000 00000')
-  await page.getByLabel('Email Address', { exact: true }).fill('test@example.com')
+  await page.getByLabel('Email Address').fill('test@example.com')
   await page.getByLabel('Service Required', { exact: true }).selectOption('AC Repair and Troubleshooting')
-  await page.getByLabel('Message', { exact: true }).fill('This is an automated test of the enquiry flow.')
+  await page.getByLabel('Message').fill('This is an automated test of the enquiry flow.')
 }
 
 test('renders the concise page, verified business details and a contained layout', async ({ page }) => {
@@ -13,17 +13,17 @@ test('renders the concise page, verified business details and a contained layout
   page.on('pageerror', (error) => errors.push(error.message))
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/')
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('Comfort in')
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('every detail.')
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Selvam')
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Enterprises')
   for (const id of ['home', 'about', 'services', 'contact']) {
     await expect(page.locator(`#${id}`)).toBeAttached()
   }
   await expect(page.locator('.service-card')).toHaveCount(6)
   await expect(page.locator('.desktop-nav a')).toHaveCount(4)
-  await expect(page.getByText('+91 80159 95267').first()).toBeVisible()
+  await expect(page.getByText('+91 90948 50367').first()).toBeVisible()
   await expect(page.getByText('selvamenterprises85@gmail.com').first()).toBeVisible()
   await expect(page.getByText('No 13, M.R.K Nagar, Kolapakkam, Chennai - 600128').first()).toBeVisible()
-  await expect(page.locator('a[href*="wa.me/918015995267"]').first()).toBeAttached()
+  await expect(page.locator('a[href*="wa.me/919094850367"]').first()).toBeAttached()
   await expect(page.locator('iframe')).toHaveCount(0)
   await expect(page.locator('body')).not.toContainText(/24\/7|same-day|satisfied customers/i)
   await page.evaluate(() => document.fonts.ready)
@@ -60,7 +60,7 @@ test('validates input and opens a WhatsApp message with the enquiry', async ({ p
   })
   await page.goto('/#contact')
   await page.getByRole('button', { name: 'Send on WhatsApp' }).click()
-  await expect(page.locator('[aria-invalid="true"]')).toHaveCount(5)
+  await expect(page.locator('[aria-invalid="true"]')).toHaveCount(3)
   await expect(page.getByLabel('Full Name', { exact: true })).toBeFocused()
   await fillEnquiry(page)
   await page.getByRole('button', { name: 'Send on WhatsApp' }).click()
@@ -68,7 +68,7 @@ test('validates input and opens a WhatsApp message with the enquiry', async ({ p
   const link = page.locator('.form-feedback-link')
   await expect(link).toBeVisible()
   const href = await link.getAttribute('href')
-  expect(href).toMatch(/^https:\/\/wa\.me\/918015995267\?text=/)
+  expect(href).toMatch(/^https:\/\/wa\.me\/919094850367\?text=/)
   const text = new URL(href!).searchParams.get('text') ?? ''
   expect(text).toContain('Test Enquirer')
   expect(text).toContain('AC Repair and Troubleshooting')
@@ -76,6 +76,28 @@ test('validates input and opens a WhatsApp message with the enquiry', async ({ p
   expect(await page.evaluate(() => (window as Window & { __whatsapp?: string }).__whatsapp)).toBe(href)
   await expect(page.getByLabel('Full Name', { exact: true })).toHaveValue('Test Enquirer')
   await page.screenshot({ path: `test-results/${test.info().project.name}-contact.png` })
+})
+
+test('accepts an enquiry with only the required name, phone and service', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.addInitScript(() => {
+    const target = window as Window & { __whatsapp?: string }
+    target.open = ((url?: string | URL) => { target.__whatsapp = String(url); return null }) as typeof window.open
+  })
+  await page.goto('/#contact')
+  await page.getByLabel('Full Name', { exact: true }).fill('Minimal Enquirer')
+  await page.getByLabel('Phone Number', { exact: true }).fill('+91 90000 00000')
+  await page.getByLabel('Service Required', { exact: true }).selectOption('AC Repair and Troubleshooting')
+  await page.getByRole('button', { name: 'Send on WhatsApp' }).click()
+  await expect(page.locator('[aria-invalid="true"]')).toHaveCount(0)
+  await expect(page.locator('.form-feedback')).toContainText('WhatsApp has opened')
+  const href = await page.locator('.form-feedback-link').getAttribute('href')
+  expect(href).toMatch(/^https:\/\/wa\.me\/919094850367\?text=/)
+  const text = new URL(href!).searchParams.get('text') ?? ''
+  expect(text).toContain('Minimal Enquirer')
+  expect(text).toContain('AC Repair and Troubleshooting')
+  expect(text).not.toContain('Email:')
+  expect(text).not.toContain('Message:')
 })
 
 test('the first screen renders one assembled 3D product, ready to explore', async ({ page }) => {

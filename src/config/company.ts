@@ -15,14 +15,14 @@ export const company: CompanyConfig = {
   association: 'Authorised Carrier Air Conditioner Service Centre',
   description: 'AC installation, service, maintenance and repair in Chennai. Authorised Carrier Air Conditioner Service Centre.',
   contactPerson: 'Selvakumar',
-  phone: '+91 80159 95267',
+  phone: '+91 90948 50367',
   email: 'selvamenterprises85@gmail.com',
   address: 'No 13, M.R.K Nagar, Kolapakkam, Chennai - 600128',
   website: '',
   // Web export of the supplied SE PDF; the original artwork is preserved.
   logoUrl: '/logo/selvam-logo.webp',
   // Enquiries open in WhatsApp for this number, ready for the visitor to send.
-  whatsappNumber: '918015995267',
+  whatsappNumber: '919094850367',
   // No verified map embed was supplied in the company profile.
   mapEmbedUrl: '',
 }
