@@ -1,4 +1,4 @@
-import { memo, useLayoutEffect, useMemo, useRef, type RefObject } from 'react'
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, type RefObject } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import { RoundedBox } from '@react-three/drei'
 import * as THREE from 'three'
@@ -6,16 +6,16 @@ import { acParts, getPartSeparation, type PartId } from './ac-parts'
 
 export type PartGroups = Partial<Record<PartId, THREE.Group | null>>
 type Vec3 = [number, number, number]
-type MaterialProps = { color: string; roughness: number; metalness: number }
+type MaterialProps = { color: string; roughness: number; metalness: number; clearcoat?: number; clearcoatRoughness?: number }
 
-const white: MaterialProps = { color: '#f1f4f7', roughness: .28, metalness: .12 }
-const shell: MaterialProps = { color: '#dce4e9', roughness: .36, metalness: .18 }
-const metal: MaterialProps = { color: '#a9bdca', roughness: .29, metalness: .77 }
-const copper: MaterialProps = { color: '#b47c51', roughness: .32, metalness: .75 }
-const graphite: MaterialProps = { color: '#354d5e', roughness: .48, metalness: .35 }
+const white: MaterialProps = { color: '#f6f5f0', roughness: .23, metalness: .02, clearcoat: .65, clearcoatRoughness: .18 }
+const shell: MaterialProps = { color: '#dce1df', roughness: .38, metalness: .08, clearcoat: .2 }
+const metal: MaterialProps = { color: '#a4b6bb', roughness: .3, metalness: .84 }
+const copper: MaterialProps = { color: '#bd7747', roughness: .26, metalness: .85 }
+const graphite: MaterialProps = { color: '#263c43', roughness: .5, metalness: .22 }
 
 function Box({ size, position = [0, 0, 0], material = white, radius = .045, rotation }: { size: Vec3; position?: Vec3; material?: MaterialProps; radius?: number; rotation?: Vec3 }) {
-  return <RoundedBox args={size} radius={radius} smoothness={3} position={position} rotation={rotation}><meshStandardMaterial {...material} /></RoundedBox>
+  return <RoundedBox args={size} radius={radius} smoothness={4} position={position} rotation={rotation}><meshPhysicalMaterial {...material} /></RoundedBox>
 }
 
 /** Repeated fins, blades and grid bars share geometry/material and a single draw call. */
@@ -47,13 +47,22 @@ function Panel() {
     canvas.width = 256; canvas.height = 96
     const ctx = canvas.getContext('2d')!
     ctx.clearRect(0, 0, 256, 96)
-    ctx.fillStyle = '#718999'; ctx.font = '300 58px Arial'; ctx.fillText('24°', 22, 68)
-    ctx.fillStyle = '#8cbbc3'; ctx.beginPath(); ctx.arc(194, 51, 5, 0, Math.PI * 2); ctx.fill()
+    ctx.fillStyle = '#506d6e'; ctx.font = '300 58px Arial'; ctx.fillText('24°', 22, 68)
+    ctx.fillStyle = '#6b9f83'; ctx.beginPath(); ctx.arc(194, 51, 4, 0, Math.PI * 2); ctx.fill()
     const texture = new THREE.CanvasTexture(canvas)
     texture.colorSpace = THREE.SRGBColorSpace
     return texture
   }, [])
-  return <><Box size={[6.45, 1.48, .39]} radius={.18} material={white} /><Box size={[6.07, .017, .012]} position={[0, -.55, .2]} radius={.004} material={{ color: '#b1c2ce', roughness: .4, metalness: .35 }} /><mesh position={[2.35, -.27, .203]}><planeGeometry args={[.55, .207]} /><meshBasicMaterial map={display} transparent depthWrite={false} /></mesh><Box size={[.36, .017, .005]} position={[-2.5, .1, .2]} radius={.003} material={{ color: '#9aafbd', roughness: .4, metalness: .5 }} /><Box size={[.22, .01, .005]} position={[-2.57, .055, .2]} radius={.002} material={{ color: '#c0cdd6', roughness: .4, metalness: .5 }} /></>
+  useEffect(() => () => display.dispose(), [display])
+  return <>
+    <Box size={[6.45, 1.48, .39]} radius={.19} material={white} />
+    <Box size={[6.04, .012, .009]} position={[0, -.56, .196]} radius={.003} material={{ color: '#aab9b9', roughness: .45, metalness: .3 }} />
+    <mesh position={[2.35, -.27, .203]}><planeGeometry args={[.55, .207]} /><meshBasicMaterial map={display} transparent depthWrite={false} /></mesh>
+    <Box size={[.36, .022, .007]} position={[-2.5, .1, .2]} radius={.003} material={{ color: '#728b8c', roughness: .3, metalness: .7 }} />
+    <Box size={[.22, .01, .005]} position={[-2.57, .052, .2]} radius={.002} material={{ color: '#98abaa', roughness: .4, metalness: .5 }} />
+    <Box size={[5.92, 1.09, .045]} position={[0, -.02, -.2]} radius={.07} material={shell} />
+    {[-2.65, 2.65].map((x) => <Box key={x} size={[.16, .2, .18]} position={[x, .6, -.19]} radius={.025} material={shell} />)}
+  </>
 }
 
 function Filter({ x }: { x: number }) {
@@ -61,7 +70,25 @@ function Filter({ x }: { x: number }) {
 }
 
 function Coil() {
-  return <><RepeatedBoxes count={91} size={[.014, .99, .57]} origin={[-2.55, 0, 0]} step={[.057, 0, 0]} material={metal} />{[-.33, -.11, .11, .33].map((y, index) => <group key={y}><Cylinder position={[0, y, .255]} radius={.042} length={5.34} material={copper} />{index % 2 === 0 && <mesh position={[2.67, y + .11, .255]} rotation={[0, 0, -Math.PI / 2]}><torusGeometry args={[.11, .042, 8, 14, Math.PI]} /><meshStandardMaterial {...copper} /></mesh>}</group>)}<Box size={[5.4, .055, .63]} position={[0, -.53, 0]} material={metal} radius={.01} /><Box size={[5.4, .055, .63]} position={[0, .53, 0]} material={metal} radius={.01} />{[-2.7, 2.7].map((x) => <Box key={x} size={[.045, 1.05, .64]} position={[x, 0, 0]} material={metal} radius={.01} />)}</>
+  return <>
+    <RepeatedBoxes count={119} size={[.014, .99, .57]} origin={[-2.55, 0, 0]} step={[.0433, 0, 0]} material={metal} />
+    {[-.33, -.11, .11, .33].map((y, index) => <group key={y}>
+      <Cylinder position={[0, y, .13]} radius={.044} length={5.42} material={copper} />
+      {index % 2 === 0 && <mesh position={[2.74, y + .11, .13]} rotation={[0, 0, -Math.PI / 2]}><torusGeometry args={[.11, .044, 10, 20, Math.PI]} /><meshStandardMaterial {...copper} /></mesh>}
+      {index === 1 && <mesh position={[-2.74, y + .11, .13]} rotation={[0, 0, Math.PI / 2]}><torusGeometry args={[.11, .044, 10, 20, Math.PI]} /><meshStandardMaterial {...copper} /></mesh>}
+    </group>)}
+    <RepeatedBoxes count={5} size={[5.18, .012, .012]} origin={[0, -.4, .291]} step={[0, .2, 0]} material={{ color: '#617e86', roughness: .4, metalness: .75 }} />
+    <Box size={[5.4, .055, .63]} position={[0, -.53, 0]} material={metal} radius={.01} />
+    <Box size={[5.4, .055, .63]} position={[0, .53, 0]} material={metal} radius={.01} />
+    {[-2.7, 2.7].map((x) => <group key={x}><Box size={[.045, 1.05, .64]} position={[x, 0, 0]} material={metal} radius={.01} /><Screw position={[x, .4, .34]} /><Screw position={[x, -.4, .34]} /></group>)}
+  </>
+}
+
+function Screw({ position }: { position: Vec3 }) {
+  return <group position={position}>
+    <mesh rotation={[Math.PI / 2, 0, 0]}><cylinderGeometry args={[.041, .041, .025, 12]} /><meshStandardMaterial {...metal} /></mesh>
+    <mesh position={[0, 0, .014]}><boxGeometry args={[.049, .009, .003]} /><meshStandardMaterial {...graphite} /></mesh>
+  </group>
 }
 
 function Blower() {
@@ -100,45 +127,37 @@ function Louvers() {
 }
 
 function Frame() {
-  return <><Box size={[6.22, 1.87, .12]} radius={.12} material={shell} /><Box size={[5.7, 1.45, .1]} position={[0, 0, .1]} radius={.08} material={{ color: '#687f8f', roughness: .58, metalness: .3 }} />{[-3.19, 3.19].map((x) => <Box key={x} size={[.26, 1.97, 1.12]} position={[x, -.02, .43]} radius={.12} material={white} />)}<Box size={[6.35, .13, 1.1]} position={[0, .94, .4]} radius={.05} material={shell} /><RepeatedBoxes count={61} size={[.038, .025, .7]} origin={[-2.85, 1.015, .32]} step={[.095, 0, 0]} material={graphite} /><Box size={[6.05, .32, .07]} position={[0, -.72, 1.04]} radius={.025} material={{ color: '#142c3b', roughness: .85, metalness: .05 }} /><Box size={[6.36, .1, .35]} position={[0, -.95, .23]} radius={.035} material={shell} /><RepeatedBoxes count={9} size={[.05, 1.5, .15]} origin={[-2.6, 0, .14]} step={[.65, 0, 0]} material={shell} /></>
+  return <>
+    <Box size={[6.22, 1.87, .12]} radius={.12} material={shell} />
+    <Box size={[5.7, 1.45, .1]} position={[0, 0, .1]} radius={.08} material={{ color: '#647b7e', roughness: .58, metalness: .3 }} />
+    {[-3.19, 3.19].map((x) => <Box key={x} size={[.26, 1.97, 1.12]} position={[x, -.02, .43]} radius={.12} material={white} />)}
+    <Box size={[6.35, .13, 1.1]} position={[0, .94, .4]} radius={.05} material={shell} />
+    <Box size={[5.7, .018, .65]} position={[0, 1.013, .32]} radius={.008} material={graphite} />
+    <RepeatedBoxes count={63} size={[.036, .025, .68]} origin={[-2.85, 1.035, .32]} step={[.092, 0, 0]} material={shell} />
+    <Box size={[6.05, .32, .07]} position={[0, -.72, 1.04]} radius={.025} material={{ color: '#11282d', roughness: .85, metalness: .05 }} />
+    <Box size={[6.36, .1, .35]} position={[0, -.95, .23]} radius={.035} material={shell} />
+    <RepeatedBoxes count={9} size={[.05, 1.5, .15]} origin={[-2.6, 0, .14]} step={[.65, 0, 0]} material={shell} />
+    {[-2.9, 2.9].map((x) => <group key={x}><Screw position={[x, .74, .2]} /><Screw position={[x, -.72, .2]} /></group>)}
+  </>
 }
 
 const contents: Record<PartId, React.ReactNode> = { cover: <Panel />, filters: <><Filter x={-1.28} /><Filter x={1.28} /></>, coil: <Coil />, blower: <Blower />, motor: <Motor />, tray: <Tray />, board: <ControlBoard />, louvers: <Louvers />, frame: <Frame /> }
 
 function applyTransform(group: THREE.Group, part: (typeof acParts)[number], amount: number) {
   group.position.set(THREE.MathUtils.lerp(part.base[0], part.exploded[0], amount), THREE.MathUtils.lerp(part.base[1], part.exploded[1], amount), THREE.MathUtils.lerp(part.base[2], part.exploded[2], amount))
-  group.rotation.x = part.id === 'cover' ? -.13 * amount : part.id === 'filters' ? -.12 * amount : 0
-  group.rotation.y = part.id === 'board' ? -.25 * amount : 0
+  group.rotation.x = part.id === 'cover' ? -.16 * amount : part.id === 'filters' ? -.18 * amount : 0
+  group.rotation.y = part.id === 'board' ? -.28 * amount : 0
 }
 
-export function ACModel({ parts, mode = 'hero', progressRef, onIntroEnd }: { parts: RefObject<PartGroups>; mode?: 'hero' | 'scroll'; progressRef?: RefObject<number>; onIntroEnd?: () => void }) {
-  const invalidate = useThree((state) => state.invalidate)
-  const started = useRef<number | null>(null)
-  const ended = useRef(false)
-
-  useFrame((state) => {
-    if (mode === 'scroll') {
-      const progress = progressRef?.current ?? 0
-      for (const part of acParts) {
-        const group = parts.current[part.id]
-        if (group) applyTransform(group, part, getPartSeparation(part.id, progress))
-      }
-      return
-    }
-    if (started.current === null) started.current = state.clock.elapsedTime
-    const elapsed = state.clock.elapsedTime - started.current
-    let animating = false
-    for (const [index, part] of acParts.entries()) {
+export function ACModel({ parts, progressRef }: { parts: RefObject<PartGroups>; progressRef: RefObject<number> }) {
+  const root = useRef<THREE.Group>(null)
+  useFrame(() => {
+    const progress = progressRef.current
+    for (const part of acParts) {
       const group = parts.current[part.id]
-      if (!group) continue
-      // Each assembly settles into place in sequence, so the hero opens on motion.
-      const t = Math.min(1, Math.max(0, (elapsed - index * .055) / 1.35))
-      const eased = 1 - Math.pow(1 - t, 3)
-      if (t < 1) animating = true
-      applyTransform(group, part, (1 - eased) * .85)
+      if (group) applyTransform(group, part, getPartSeparation(part.id, progress))
     }
-    if (animating) invalidate()
-    else if (!ended.current) { ended.current = true; onIntroEnd?.() }
+    if (root.current) root.current.rotation.y = -.08 * getPartSeparation('cover', progress)
   }, -2)
-  return <group name="split-ac-modular-assembly">{acParts.map((part) => <group key={part.id} name={part.id} ref={(node) => { parts.current[part.id] = node }} position={[...part.base]}>{contents[part.id]}</group>)}</group>
+  return <group ref={root} name="split-ac-modular-assembly">{acParts.map((part) => <group key={part.id} name={part.id} ref={(node) => { parts.current[part.id] = node }} position={[...part.base]}>{contents[part.id]}</group>)}</group>
 }

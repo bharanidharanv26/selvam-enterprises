@@ -11,9 +11,9 @@ try {
   await page.evaluate(() => document.fonts.ready)
   await page.addStyleTag({ content: `
     .hero { height: 630px; }
-    .hero-main { min-height: 546px; padding-block: 18px; grid-template-columns: 1.1fr 1fr; }
+    .hero[data-static="true"] .hero-sticky { height: 546px; min-height: 0; }
+    .hero-main { padding-block: 28px; grid-template-columns: .9fr 1.1fr; }
     .hero h1 { font-size: 58px; }
-    .hero-product { height: 430px; }
     .hero-copy .eyebrow { font-size: 8px; }
     .hero-actions, .desktop-nav, .header-cta, .menu-trigger { display: none; }
     .hero-description { font-size: 16px; max-width: 430px; }

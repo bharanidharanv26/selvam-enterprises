@@ -1,6 +1,7 @@
-import { Component, Suspense, lazy, useCallback, useEffect, useState, type ReactNode, type RefObject } from 'react'
+import { Component, Suspense, lazy, useCallback, useEffect, useState, type ReactNode } from 'react'
 import { useInView } from '../../hooks/useInView'
 import { useMediaQuery } from '../../hooks/useMediaQuery'
+import type { ScrollProgress } from '../../hooks/useProductScroll'
 
 const ACScene = lazy(() => import('./ACScene'))
 let webGLAvailable: boolean | undefined
@@ -23,27 +24,26 @@ class SceneBoundary extends Component<{ children: ReactNode; onError: () => void
   render() { return this.state.failed ? null : this.props.children }
 }
 
-export function ACVisual({ mode = 'hero', progressRef }: { mode?: 'hero' | 'scroll'; progressRef?: RefObject<number> }) {
-  const { ref, visible } = useInView<HTMLDivElement>(mode === 'scroll' ? '120px' : '300px', mode !== 'scroll')
+export function ACVisual({ progress, onUnavailable }: { progress: ScrollProgress; onUnavailable: () => void }) {
+  const { ref, visible } = useInView<HTMLDivElement>('160px', false)
   const reducedMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
   const [supported, setSupported] = useState<boolean | null>(null)
   const [ready, setReady] = useState(false)
-  const [introDone, setIntroDone] = useState(false)
   useEffect(() => {
     if (!visible || reducedMotion) return
-    setSupported(supportsWebGL())
-  }, [visible, reducedMotion])
+    const available = supportsWebGL()
+    setSupported(available)
+    if (!available) onUnavailable()
+  }, [visible, reducedMotion, onUnavailable])
   useEffect(() => {
-    if (!visible) { setReady(false); setIntroDone(false) }
+    if (!visible) setReady(false)
   }, [visible])
 
-  const fail = useCallback(() => { setSupported(false); setReady(false); setIntroDone(false) }, [])
+  const fail = useCallback(() => { setSupported(false); setReady(false); onUnavailable() }, [onUnavailable])
   const markReady = useCallback(() => setReady(true), [])
-  const markIntroDone = useCallback(() => setIntroDone(true), [])
   const showCanvas = visible && supported && !reducedMotion
-  const intro = mode === 'hero' && ready && !introDone
-  return <div ref={ref} className={`ac-visual ac-visual-${mode}`} role="img" aria-label="A realistic, three-dimensional wall-mounted split air conditioner">
+  return <div ref={ref} className="ac-visual" role="img" aria-label="A three-dimensional split air conditioner. Scroll to separate its cover, filters, cooling coil, blower, motor and frame, then reassemble them.">
     <div className={`ac-fallback ${ready && showCanvas ? 'is-hidden' : ''}`} aria-hidden="true"><img src="/images/ac-product.svg" alt="" width="1000" height="520" fetchPriority="high" /></div>
-    {showCanvas && <SceneBoundary onError={fail}><Suspense fallback={null}><div className={`ac-canvas ${ready ? 'is-ready' : ''} ${intro ? 'is-intro' : ''}`} aria-hidden="true"><ACScene mode={mode} progressRef={progressRef} onReady={markReady} onError={fail} onIntroEnd={markIntroDone} /></div></Suspense></SceneBoundary>}
+    {showCanvas && <SceneBoundary onError={fail}><Suspense fallback={null}><div className={`ac-canvas ${ready ? 'is-ready' : ''}`} aria-hidden="true"><ACScene progress={progress} onReady={markReady} onError={fail} /></div></Suspense></SceneBoundary>}
   </div>
 }

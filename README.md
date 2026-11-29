@@ -56,25 +56,27 @@ The message is built in `src/lib/enquiry.ts`. Service values come from `serviceN
 
 ```text
 src/components/
-  ACScroll.tsx   Sticky scroll track, progress bar and phase captions
+  Hero.tsx        Pinned first screen and scroll-driven product
   3d/
     ACVisual.tsx   Lazy loading, WebGL capability detection, error boundary, fallback
-    ACScene.tsx    Demand-rendered hero canvas and always-rendered scroll canvas
-    ACModel.tsx    Nine modelled assemblies, intro animation and scroll transforms
+    ACScene.tsx    One demand-rendered canvas, studio lighting and adaptive framing
+    ACModel.tsx    Nine modelled assemblies and reversible scroll transforms
     ac-parts.ts    Stable part IDs, positions and scroll separation curve
+src/hooks/
+  useProductScroll.ts  Scroll signal, sticky-stage measurement and phase selection
 ```
 
-The hero opens with each assembly flying in from its exploded position and settling in sequence over about 1.9 seconds. The hero canvas then stops rendering.
+The first screen opens on an assembled AC. Its heading, service actions and product stay in view while natural page scroll dismantles and reassembles the same model. There is no separate product scene below the hero. The outer cover opens first, filters and internal assemblies follow, then the internal parts seat before the cover closes. Scrolling upward reverses the sequence from its current position.
 
-Below the hero, a sticky scroll track keeps the same model on screen while the visitor scrolls. The outer panels open first, the internal assembly follows, and then every part returns. The progress bar shows the position; when the track ends, the page continues to Services. The scroll canvas renders only while its sticky stage is in view.
+The camera widens to keep the exploded parts inside the product area. A short, interruptible interpolation smooths wheel input; page scrolling remains native. The header navigation provides direct access to the other sections. A resize observer keeps progress aligned with the actual sticky stage, including mobile viewport changes.
 
-The model includes a front cover, two filters, finned evaporator coil and copper tubing, tangential blower wheel, motor, drain tray, electronic control board, louver assembly and structural frame. Repeated elements use instanced geometry. Environment lighting is generated locally; there are no remote HDRs, textures or font requests.
+The model includes a clear-coated front cover, two mesh filters, 119 evaporator fins and copper return bends, tangential blower wheel, motor, drain tray, electronic control board, louver assembly, fasteners and structural frame. Repeated elements use instanced geometry. Studio reflections, live contact shadows and a local display decal give the parts distinct materials. There are no remote HDRs, textures or font requests.
 
-Mobile has a capped pixel ratio and a shorter scroll track. Reduced-motion and unsupported WebGL devices receive the static product illustration immediately and skip the sticky animation. The canvases are decorative and every section remains readable without them. All listeners and observers are cleaned up on unmount.
+The canvas renders on demand while scrolling and settling, then stops until the next update; it unmounts outside the viewport. Mobile has a capped pixel ratio and a shorter scroll track. Reduced-motion and unsupported WebGL devices receive the static product illustration and a normal-height hero, skipping the sticky track. The canvas is decorative and every section remains readable without it. All listeners and observers are cleaned up on unmount.
 
 ### Replace with a detailed GLB
 
-Place the model in `public/models/`. Keep the IDs in `ac-parts.ts`: `cover`, `filters`, `coil`, `blower`, `tray`, `frame`, `board`, `motor`, `louvers`. Replace the contents in `ACModel.tsx` with the matching GLTF objects while preserving the outer group refs. Normalize each object's pivot and units to the existing roughly 6.5 × 2 × 1.3 unit assembled dimensions. Adjust the `base` and `exploded` vectors as needed; the intro animation, camera and fallback remain reusable.
+Place the model in `public/models/`. Keep the IDs in `ac-parts.ts`: `cover`, `filters`, `coil`, `blower`, `tray`, `frame`, `board`, `motor`, `louvers`. Replace the contents in `ACModel.tsx` with the matching GLTF objects while preserving the outer group refs. Normalize each object's pivot and units to the existing roughly 6.5 × 2 × 1.3 unit assembled dimensions. Adjust the `base` and `exploded` vectors as needed; the scroll animation, camera and fallback remain reusable.
 
 ## Verification
 
@@ -84,7 +86,7 @@ npm test
 npm run test:production # After npm run build; checks the actual production output
 ```
 
-Playwright runs desktop and mobile browser projects. The suite checks all sections, navigation, focus restoration, layout overflow, service preselection, validation, the generated WhatsApp URL, hero WebGL rendering and animation, scroll-driven dismantling and reassembly, reduced motion and unavailable WebGL. Axe checks WCAG A/AA rules in both viewport projects. The WhatsApp URL is captured in tests; no external WhatsApp request is made.
+Playwright runs desktop and mobile browser projects. The suite checks all sections, navigation, focus restoration, layout overflow, service preselection, validation, the generated WhatsApp URL, hero WebGL rendering, visible changes in the rendered geometry during dismantling and reassembly, reverse scrolling, canvas continuity, reduced motion and unavailable WebGL. Axe checks WCAG A/AA rules in both viewport projects. The WhatsApp URL is captured in tests; no external WhatsApp request is made.
 
 Tests reuse a normal dev server on port 5173. Screenshots and traces are written to ignored `test-results/`. Mobile browser emulation validates responsive layout, but safe areas, real GPU performance, Safari browser chrome and software-keyboard behaviour should also be checked on a physical phone before deployment.
 
@@ -95,7 +97,7 @@ The production smoke check temporarily serves `dist/` on port 4173 and confirms 
 ```text
 src/
   components/       Individual sections, navigation, footer, SEO and UI primitives
-    3d/             Hero intro and scroll-driven AC product scene
+    3d/             Scroll-driven AC hero product scene
     ui/             Reusable shadcn-style button
   config/           Verified business information and service values
   hooks/            Media queries, lazy visibility and one-time scroll reveals

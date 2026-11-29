@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { Navbar } from './components/Navbar'
 import { Hero } from './components/Hero'
-import { ACScroll } from './components/ACScroll'
 import { About } from './components/About'
 import { Services } from './components/Services'
 import { Contact } from './components/Contact'
@@ -21,9 +20,8 @@ export default function App() {
       <Navbar />
       <main id="main-content" tabIndex={-1}>
         <Hero />
-        <ACScroll />
-        <Services onSelect={setService} />
         <About />
+        <Services onSelect={setService} />
         <Contact selectedService={service} onServiceChange={setService} />
       </main>
       <Footer />

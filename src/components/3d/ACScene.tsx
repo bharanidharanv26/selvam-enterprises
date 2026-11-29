@@ -1,48 +1,65 @@
-import { useEffect, useRef, type RefObject } from 'react'
+import { useEffect, useRef } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { ContactShadows, Environment, Lightformer } from '@react-three/drei'
+import { Group, MathUtils } from 'three'
 import { ACModel, type PartGroups } from './ACModel'
+import { getPartSeparation } from './ac-parts'
 import { useMediaQuery } from '../../hooks/useMediaQuery'
+import type { ScrollProgress } from '../../hooks/useProductScroll'
 
-type SceneProps = { mode?: 'hero' | 'scroll'; progressRef?: RefObject<number>; onReady: () => void; onError: () => void; onIntroEnd?: () => void }
+type SceneProps = { progress: ScrollProgress; onReady: () => void; onError: () => void }
 
-function SceneContents({ mode = 'hero', progressRef, onReady, onError, onIntroEnd }: SceneProps) {
+function SceneContents({ progress, onReady, onError }: SceneProps) {
   const parts = useRef<PartGroups>({})
+  const shadow = useRef<Group>(null)
+  const displayed = useRef(progress.current)
   const loaded = useRef(false)
   const { camera, size, invalidate, gl } = useThree()
 
   useEffect(() => {
-    camera.position.set(5, 2.6, 14)
-    camera.lookAt(0, -.1, 0)
+    camera.position.set(6.5, 3.1, 16)
+    camera.lookAt(0, -.05, 0)
     invalidate()
+    const unsubscribe = progress.subscribe(invalidate)
     const canvas = gl.domElement
     const handleLoss = (event: Event) => { event.preventDefault(); onError() }
     canvas.addEventListener('webglcontextlost', handleLoss)
-    return () => { canvas.removeEventListener('webglcontextlost', handleLoss) }
-  }, [camera, gl, invalidate, onError])
+    return () => { unsubscribe(); canvas.removeEventListener('webglcontextlost', handleLoss) }
+  }, [camera, gl, invalidate, onError, progress])
 
-  useFrame(() => {
-    const zoom = mode === 'scroll' ? Math.min(size.height / 6.8, size.width / 9) : Math.min(size.height / 4.05, size.width / 8.2)
+  useFrame((_, delta) => {
+    // A short, interruptible catch-up removes wheel stepping without scroll-jacking.
+    const distance = progress.current - displayed.current
+    displayed.current = Math.abs(distance) < .0001
+      ? progress.current
+      : MathUtils.damp(displayed.current, progress.current, 14, Math.min(delta, .05))
+    if (displayed.current !== progress.current) invalidate()
+
+    const separation = getPartSeparation('cover', displayed.current)
+    const assembledZoom = Math.min(size.height / 3.7, size.width / 7.7)
+    const explodedZoom = Math.min(size.height / 7.4, size.width / 9.7)
+    const zoom = MathUtils.lerp(assembledZoom, explodedZoom, separation)
     if (Math.abs(camera.zoom - zoom) > .001) { camera.zoom = zoom; camera.updateProjectionMatrix() }
+    if (shadow.current) shadow.current.position.y = MathUtils.lerp(-1.26, -3.12, separation)
     if (!loaded.current) { loaded.current = true; onReady() }
-  }, -1)
+  }, -3)
 
   return <>
-    <ambientLight intensity={1.2} />
-    <directionalLight position={[3, 6, 8]} intensity={3.1} color="#f4f8ff" />
-    <directionalLight position={[-6, 1, 3]} intensity={1.8} color="#bcd9ed" />
-    <directionalLight position={[2, 4, -5]} intensity={2.4} color="#e3d8c7" />
+    <ambientLight intensity={.75} />
+    <directionalLight position={[-3, 6, 8]} intensity={2.6} color="#fffaf0" />
+    <directionalLight position={[6, 2, 3]} intensity={1.25} color="#d6e6ed" />
+    <directionalLight position={[1, 5, -6]} intensity={2} color="#ffffff" />
     <Environment resolution={128} frames={1}>
-      <Lightformer form="rect" intensity={3} color="#ffffff" position={[0, 6, 3]} rotation={[Math.PI / 2, 0, 0]} scale={[12, 8, 1]} />
-      <Lightformer form="rect" intensity={2} color="#a5c4da" position={[-7, 1, 0]} rotation={[0, Math.PI / 2, 0]} scale={[6, 8, 1]} />
-      <Lightformer form="rect" intensity={2} color="#ffffff" position={[2, 0, 8]} scale={[10, 4, 1]} />
+      <Lightformer form="rect" intensity={3} color="#ffffff" position={[0, 6, 3]} rotation={[Math.PI / 2, 0, 0]} scale={[12, 5, 1]} />
+      <Lightformer form="rect" intensity={2} color="#b9cbd0" position={[-7, 1, 0]} rotation={[0, Math.PI / 2, 0]} scale={[5, 7, 1]} />
+      <Lightformer form="rect" intensity={2.5} color="#ffffff" position={[2, 1, 8]} scale={[10, 2, 1]} />
     </Environment>
-    <ACModel parts={parts} mode={mode} progressRef={progressRef} onIntroEnd={onIntroEnd} />
-    <ContactShadows position={[0, -1.3, 0]} opacity={.28} scale={15} blur={2.8} far={4} resolution={256} frames={1} color="#34536a" />
+    <ACModel parts={parts} progressRef={displayed} />
+    <ContactShadows ref={shadow} position={[0, -1.26, 0]} opacity={.3} scale={14} blur={2.5} far={5} resolution={256} color="#425e57" />
   </>
 }
 
 export default function ACScene(props: SceneProps) {
   const compact = useMediaQuery('(max-width: 767px)')
-  return <Canvas orthographic camera={{ position: [5, 2.6, 14], near: .1, far: 80, zoom: 60 }} dpr={compact ? [1, 1.5] : [1, 1.75]} frameloop={props.mode === 'scroll' ? 'always' : 'demand'} gl={{ alpha: true, antialias: true, powerPreference: 'low-power', preserveDrawingBuffer: false }} fallback={null} style={{ pointerEvents: 'none' }}><SceneContents {...props} /></Canvas>
+  return <Canvas orthographic camera={{ position: [6.5, 3.1, 16], near: .1, far: 80, zoom: 60 }} dpr={compact ? [1, 1.25] : [1, 1.5]} frameloop="demand" gl={{ alpha: true, antialias: true, powerPreference: 'low-power' }} fallback={null} style={{ pointerEvents: 'none' }}><SceneContents {...props} /></Canvas>
 }

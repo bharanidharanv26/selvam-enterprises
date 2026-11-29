@@ -13,9 +13,9 @@ test('renders the concise page, verified business details and a contained layout
   page.on('pageerror', (error) => errors.push(error.message))
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/')
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('Complete')
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('air conditioning.')
-  for (const id of ['inside', 'services', 'about', 'contact']) {
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Comfort in')
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('every detail.')
+  for (const id of ['home', 'about', 'services', 'contact']) {
     await expect(page.locator(`#${id}`)).toBeAttached()
   }
   await expect(page.locator('.service-card')).toHaveCount(6)
@@ -78,45 +78,63 @@ test('validates input and opens a WhatsApp message with the enquiry', async ({ p
   await page.screenshot({ path: `test-results/${test.info().project.name}-contact.png` })
 })
 
-test('hero 3D animation plays and settles into the assembled product', async ({ page }) => {
+test('the first screen renders one assembled 3D product, ready to explore', async ({ page }) => {
   test.slow()
   test.setTimeout(90000)
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
   await page.goto('/')
   await expect(page.locator('.hero .ac-canvas.is-ready canvas')).toBeVisible({ timeout: 60000 })
-  await expect(page.locator('.hero .ac-canvas')).toHaveClass(/is-intro/)
-  await expect(page.locator('.hero .ac-canvas')).not.toHaveClass(/is-intro/, { timeout: 15000 })
-  await page.waitForTimeout(200)
-  await page.locator('.hero-product').screenshot({ path: `test-results/${test.info().project.name}-hero-settled.png` })
+  await expect(page.locator('canvas')).toHaveCount(1)
+  await expect(page.locator('.hero')).toHaveAttribute('data-phase', 'assembled')
+  await page.waitForTimeout(500)
+  await page.screenshot({ path: `test-results/${test.info().project.name}-hero-settled.png` })
   expect(errors).toEqual([])
 })
 
-test('scrolling dismantles and reassembles the AC before Services', async ({ page }) => {
+test('the same hero AC dismantles, reassembles and reverses with page scroll', async ({ page }) => {
   test.slow()
   test.setTimeout(90000)
   const errors: string[] = []
   page.on('pageerror', (error) => errors.push(error.message))
   await page.goto('/')
   await page.evaluate(() => { document.documentElement.style.scrollBehavior = 'auto' })
-  const track = page.locator('.ac-scroll-track')
+  const track = page.locator('.hero')
   const box = await track.evaluate((element) => {
     const rect = element.getBoundingClientRect()
-    return { top: rect.top + window.scrollY, height: rect.height }
+    const stage = element.querySelector<HTMLElement>('.hero-sticky')!
+    return { top: rect.top + window.scrollY, height: rect.height, travel: rect.height - stage.offsetHeight - parseFloat(getComputedStyle(element).paddingTop) }
   })
   const scrollTo = async (ratio: number) => {
-    await page.evaluate(({ top, height, ratio }) => window.scrollTo(0, top + (height - window.innerHeight) * ratio), { ...box, ratio })
-    await page.waitForTimeout(300)
+    await page.evaluate(({ top, travel, ratio }) => window.scrollTo(0, top + travel * ratio), { ...box, ratio })
+    await page.waitForTimeout(1500)
   }
   await scrollTo(0)
-  await expect(page.locator('.ac-scroll .ac-canvas.is-ready canvas')).toBeVisible({ timeout: 60000 })
-  await expect(page.locator('.ac-scroll')).toHaveAttribute('data-phase', 'assembled')
-  await scrollTo(.4)
-  await expect(page.locator('.ac-scroll')).toHaveAttribute('data-phase', 'apart')
-  await scrollTo(.96)
-  await expect(page.locator('.ac-scroll')).toHaveAttribute('data-phase', 'reassembled')
+  const canvas = page.locator('.hero .ac-canvas.is-ready canvas')
+  await expect(canvas).toBeVisible({ timeout: 60000 })
+  await canvas.evaluate((element) => { element.dataset.retained = 'true' })
+  await page.waitForTimeout(500)
+  const assembled = await canvas.screenshot()
+  await scrollTo(.55)
+  await expect(track).toHaveAttribute('data-phase', 'apart')
+  const apart = await canvas.screenshot()
+  expect(apart.equals(assembled), 'Scroll must change the rendered 3D geometry').toBe(false)
+  await page.screenshot({ path: `test-results/${test.info().project.name}-hero-exploded.png` })
+  await expect(page.getByRole('heading', { level: 1 })).toBeInViewport()
+  await scrollTo(.99)
+  await expect(track).toHaveAttribute('data-phase', 'reassembled')
+  const returned = await canvas.screenshot()
+  expect(returned.equals(apart), 'Reassembly must visibly close the product').toBe(false)
+  await page.screenshot({ path: `test-results/${test.info().project.name}-hero-reassembled.png` })
+  await scrollTo(.55)
+  await expect(track).toHaveAttribute('data-phase', 'apart')
+  await scrollTo(0)
+  await expect(track).toHaveAttribute('data-phase', 'assembled')
+  await expect(canvas).toHaveAttribute('data-retained', 'true')
+  await expect(page.locator('canvas')).toHaveCount(1)
   await page.evaluate(({ top, height }) => window.scrollTo(0, top + height + 10), box)
-  await expect.poll(async () => page.locator('#services').evaluate((element) => element.getBoundingClientRect().top)).toBeLessThan(200)
+  const brandStripHeight = await page.locator('.association-strip').evaluate((element) => element.getBoundingClientRect().height)
+  await expect.poll(async () => page.locator('#about').evaluate((element) => element.getBoundingClientRect().top)).toBeLessThan(brandStripHeight + 1)
   expect(errors).toEqual([])
 })
 
@@ -124,7 +142,8 @@ test('reduced-motion and WebGL-unavailable visitors see the static product', asy
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/')
   await expect(page.locator('.hero .ac-fallback')).toBeVisible()
-  await expect(page.locator('.ac-scroll .ac-fallback')).toBeVisible()
+  await expect(page.locator('.hero')).toHaveAttribute('data-static', 'true')
+  expect(await page.locator('.hero').evaluate((element) => element.getBoundingClientRect().height)).toBeLessThan(1100)
   await expect(page.locator('canvas')).toHaveCount(0)
   await page.emulateMedia({ reducedMotion: 'no-preference' })
   await page.addInitScript(() => {
@@ -137,8 +156,8 @@ test('reduced-motion and WebGL-unavailable visitors see the static product', asy
   await page.reload()
   await expect(page.locator('.hero .ac-fallback')).toBeVisible()
   await expect(page.locator('.hero canvas')).toHaveCount(0)
-  await expect(page.locator('.ac-scroll .ac-fallback')).toBeVisible()
-  await expect(page.locator('.ac-scroll canvas')).toHaveCount(0)
+  await expect(page.locator('.hero')).toHaveAttribute('data-static', 'true')
+  expect(await page.locator('.hero').evaluate((element) => element.getBoundingClientRect().height)).toBeLessThan(1100)
 })
 
 test('keyboard users can reach content and close the mobile menu', async ({ page, isMobile }) => {
