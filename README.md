@@ -3,7 +3,6 @@
 A concise, responsive website for an air conditioning service company in Chennai. Built with React 19, TypeScript, Vite, Tailwind CSS 4, shadcn-style button primitives, Three.js, React Three Fiber, Drei, GSAP scroll reveals and Lucide.
 
 ## Run locally
-
 Requires Node.js 22.12+ (Node 24 is supported).
 
 ```sh
